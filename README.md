@@ -17,6 +17,5 @@ Built this because launching games through CMD and swapping between different Ky
 3. Go to **Builds** -> add your `kyty_emulator.exe`.
 4. Go to **Library** -> add your game folder/ELF and hit **Launch**.
 
-> Note: Since this is an unsigned PyInstaller build, Windows SmartScreen/Defender might flag it. Full source code is right here in the repo, or you can build it yourself below.
 
-*Not affiliated with the KytyPS5 devs. No games or emulator binaries included.*
+

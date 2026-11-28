@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KytyPS5 Manager</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>KYTY<span>PS5</span></h1>
+          <p>MANAGER v1.0</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Kütüphane
+        </button>
+        <button class="nav-btn" data-tab="builds">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Build'ler
+        </button>
+        <button class="nav-btn" data-tab="logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Log &amp; Crash
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="stat-row">
+          <span>Oyun</span>
+          <strong id="stat-games">0</strong>
+        </div>
+        <div class="stat-row">
+          <span>Build</span>
+          <strong id="stat-builds">0</strong>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- KÜTÜPHANE -->
+      <section id="tab-library" class="tab active">
+        <header class="topbar">
+          <div>
+            <h2>Oyun Kütüphanesi</h2>
+            <p class="sub">Oyunlarını yönet, farklı KytyPS5 build'leriyle tek tıkla başlat.</p>
+          </div>
+          <div class="actions">
+            <input id="search-input" class="input search" type="text" placeholder="Oyun ara..." />
+            <button id="btn-add-game" class="btn primary">+ Oyun Ekle</button>
+          </div>
+        </header>
+
+        <div id="games-grid" class="games-grid"></div>
+      </section>
+
+      <!-- BUILD'LER -->
+      <section id="tab-builds" class="tab">
+        <header class="topbar">
+          <div>
+            <h2>Build &amp; Fork Yöneticisi</h2>
+            <p class="sub">Resmi KytyPS5 sürümlerini veya özel fork'ları buraya ekle.</p>
+          </div>
+          <button id="btn-add-build" class="btn primary">+ Build Ekle</button>
+        </header>
+
+        <div id="builds-list" class="builds-list"></div>
+      </section>
+
+      <!-- LOGLAR -->
+      <section id="tab-logs" class="tab">
+        <header class="topbar">
+          <div>
+            <h2>Canlı Konsol &amp; Crash Log</h2>
+            <p class="sub">Emülatör çıktıları burada toplanır. Tek tıkla GitHub Issue şablonu al.</p>
+          </div>
+          <div class="actions">
+            <button id="btn-copy-issue" class="btn primary">GitHub Issue Kopyala</button>
+            <button id="btn-clear-logs" class="btn ghost">Temizle</button>
+          </div>
+        </header>
+
+        <pre id="log-output" class="log-box">Henüz log yok. Bir oyun başlattığında çıktılar burada akacak.</pre>
+      </section>
+    </main>
+  </div>
+
+  <!-- OYUN MODAL -->
+  <div id="modal-game" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-game-title">Oyun Ekle</h3>
+        <button class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="form">
+        <input type="hidden" id="g-id" />
+        <label>Oyun Adı</label>
+        <input id="g-title" class="input" placeholder="Örn: Minecraft, Red Dead Redemption" />
+
+        <label>Oyun Yolu (eboot.bin, klasör veya .lua)</label>
+        <div class="row">
+          <input id="g-path" class="input" placeholder="C:\Games\..." />
+          <button class="btn ghost" id="btn-pick-gfile">Dosya</button>
+          <button class="btn ghost" id="btn-pick-gfolder">Klasör</button>
+        </div>
+
+        <label>Kapak Görseli (URL veya bilgisayardan seç)</label>
+        <div class="row">
+          <input id="g-cover" class="input" placeholder="https://... veya yerel dosya" />
+          <button class="btn ghost" id="btn-pick-cover">Seç</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Kullanılacak Build</label>
+            <select id="g-build" class="input"></select>
+          </div>
+          <div>
+            <label>Durum</label>
+            <select id="g-status" class="input">
+              <option value="Playable">Playable</option>
+              <option value="In-Game">In-Game</option>
+              <option value="Menus">Menus</option>
+              <option value="Crash">Crash</option>
+              <option value="Untested" selected>Untested</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Notlar (FPS, ayarlar, crash detayı)</label>
+        <textarea id="g-notes" class="input" rows="3" placeholder="Örn: 60 FPS sabit, Vulkan açık..."></textarea>
+
+        <div class="modal-actions">
+          <button class="btn ghost" onclick="closeModals()">İptal</button>
+          <button class="btn primary" id="btn-save-game">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUILD MODAL -->
+  <div id="modal-build" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-build-title">Build Ekle</h3>
+        <button class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="form">
+        <input type="hidden" id="b-id" />
+        <label>Build / Fork Adı</label>
+        <input id="b-name" class="input" placeholder="Örn: KytyPS5 Official (3057d08)" />
+
+        <label>Emülatör .exe Dosyası</label>
+        <div class="row">
+          <input id="b-exe" class="input" placeholder="C:\Emulators\KytyPS5\Kyty.exe" />
+          <button class="btn ghost" id="btn-pick-exe">Gözat</button>
+        </div>
+
+        <label>Başlatma Argümanı ({game} yerine oyun yolu gelir, boş bırakılabilir)</label>
+        <input id="b-args" class="input" value='"{game}"' placeholder='"{game}"' />
+
+        <div class="modal-actions">
+          <button class="btn ghost" onclick="closeModals()">İptal</button>
+          <button class="btn primary" id="btn-save-build">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

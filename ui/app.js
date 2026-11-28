@@ -354,7 +354,7 @@ function openBuildModal(buildId = null) {
   document.getElementById("b-id").value = build ? build.id : "";
   document.getElementById("b-name").value = build ? build.name : "";
   document.getElementById("b-exe").value = build ? build.exe_path : "";
-  document.getElementById("b-args").value = build ? build.args : '"{game}"';
+  document.getElementById("b-args").value = build ? build.args : '--game "{game}"';
   document.getElementById("modal-build").classList.remove("hidden");
 }
 

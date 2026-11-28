@@ -141,7 +141,7 @@ class KytyApi:
         build_id = payload.get("id") or str(uuid.uuid4())[:8]
         name = (payload.get("name") or "").strip()
         exe_path = (payload.get("exe_path") or "").strip()
-        args = (payload.get("args") or '"{game}"').strip()
+        args = (payload.get("args") if payload.get("args") is not None else '--game "{game}"').strip()
 
         if not name or not exe_path:
             return {"ok": False, "code": "err_build_fields"}

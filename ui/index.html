@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,120 +10,119 @@
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-dot"></div>
-        <div>
-          <h1>KYTY<span>PS5</span></h1>
-          <p>MANAGER v1.0</p>
-        </div>
+        <h1>KYTYPS5</h1>
+        <span>MANAGER</span>
       </div>
 
       <nav class="nav">
         <button class="nav-btn active" data-tab="library">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          Kütüphane
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          <span data-i18n="nav_library">Library</span>
         </button>
         <button class="nav-btn" data-tab="builds">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-          Build'ler
+          <span data-i18n="nav_builds">Builds</span>
         </button>
         <button class="nav-btn" data-tab="logs">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-          Log &amp; Crash
+          <span data-i18n="nav_logs">Console</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="stat-row">
-          <span>Oyun</span>
-          <strong id="stat-games">0</strong>
+        <div class="stats">
+          <div class="stat-row">
+            <span data-i18n="stat_games">Games</span>
+            <strong id="stat-games">0</strong>
+          </div>
+          <div class="stat-row">
+            <span data-i18n="stat_builds">Builds</span>
+            <strong id="stat-builds">0</strong>
+          </div>
         </div>
-        <div class="stat-row">
-          <span>Build</span>
-          <strong id="stat-builds">0</strong>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="tr">TR</button>
+          <button class="lang-btn" data-lang="ru">RU</button>
+        </div>
+
+        <div class="credit">
+          <span>v1.0</span>
+          <span>by virax22</span>
         </div>
       </div>
     </aside>
 
     <main class="content">
-      <!-- KÜTÜPHANE -->
       <section id="tab-library" class="tab active">
         <header class="topbar">
-          <div>
-            <h2>Oyun Kütüphanesi</h2>
-            <p class="sub">Oyunlarını yönet, farklı KytyPS5 build'leriyle tek tıkla başlat.</p>
-          </div>
+          <h2 data-i18n="nav_library">Library</h2>
           <div class="actions">
-            <input id="search-input" class="input search" type="text" placeholder="Oyun ara..." />
-            <button id="btn-add-game" class="btn primary">+ Oyun Ekle</button>
+            <input id="search-input" class="input search" type="text" data-i18n-placeholder="search_placeholder" placeholder="Search..." />
+            <button id="btn-add-game" class="btn primary" data-i18n="btn_add_game">+ Add Game</button>
           </div>
         </header>
 
         <div id="games-grid" class="games-grid"></div>
       </section>
 
-      <!-- BUILD'LER -->
       <section id="tab-builds" class="tab">
         <header class="topbar">
-          <div>
-            <h2>Build &amp; Fork Yöneticisi</h2>
-            <p class="sub">Resmi KytyPS5 sürümlerini veya özel fork'ları buraya ekle.</p>
-          </div>
-          <button id="btn-add-build" class="btn primary">+ Build Ekle</button>
+          <h2 data-i18n="nav_builds">Builds</h2>
+          <button id="btn-add-build" class="btn primary" data-i18n="btn_add_build">+ Add Build</button>
         </header>
 
         <div id="builds-list" class="builds-list"></div>
       </section>
 
-      <!-- LOGLAR -->
       <section id="tab-logs" class="tab">
         <header class="topbar">
-          <div>
-            <h2>Canlı Konsol &amp; Crash Log</h2>
-            <p class="sub">Emülatör çıktıları burada toplanır. Tek tıkla GitHub Issue şablonu al.</p>
-          </div>
+          <h2 data-i18n="nav_logs">Console</h2>
           <div class="actions">
-            <button id="btn-copy-issue" class="btn primary">GitHub Issue Kopyala</button>
-            <button id="btn-clear-logs" class="btn ghost">Temizle</button>
+            <button id="btn-copy-issue" class="btn primary" data-i18n="btn_copy_issue">Copy Issue</button>
+            <button id="btn-clear-logs" class="btn ghost" data-i18n="btn_clear">Clear</button>
           </div>
         </header>
 
-        <pre id="log-output" class="log-box">Henüz log yok. Bir oyun başlattığında çıktılar burada akacak.</pre>
+        <pre id="log-output" class="log-box"></pre>
       </section>
     </main>
   </div>
 
-  <!-- OYUN MODAL -->
+  <!-- Game Modal -->
   <div id="modal-game" class="modal hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 id="modal-game-title">Oyun Ekle</h3>
+        <h3 id="modal-game-title">Add Game</h3>
         <button class="icon-btn" onclick="closeModals()">✕</button>
       </div>
       <div class="form">
         <input type="hidden" id="g-id" />
-        <label>Oyun Adı</label>
-        <input id="g-title" class="input" placeholder="Örn: Minecraft, Red Dead Redemption" />
 
-        <label>Oyun Yolu (eboot.bin, klasör veya .lua)</label>
+        <label data-i18n="lbl_game_title">Title</label>
+        <input id="g-title" class="input" placeholder="Minecraft, Red Dead Redemption..." />
+
+        <label data-i18n="lbl_game_path">Path (eboot.bin, folder, .lua)</label>
         <div class="row">
-          <input id="g-path" class="input" placeholder="C:\Games\..." />
-          <button class="btn ghost" id="btn-pick-gfile">Dosya</button>
-          <button class="btn ghost" id="btn-pick-gfolder">Klasör</button>
+          <input id="g-path" class="input mono" placeholder="C:\Games\..." />
+          <button class="btn ghost" id="btn-pick-gfile" data-i18n="btn_file">File</button>
+          <button class="btn ghost" id="btn-pick-gfolder" data-i18n="btn_folder">Folder</button>
         </div>
 
-        <label>Kapak Görseli (URL veya bilgisayardan seç)</label>
+        <label data-i18n="lbl_cover">Cover (URL or local file)</label>
         <div class="row">
-          <input id="g-cover" class="input" placeholder="https://... veya yerel dosya" />
-          <button class="btn ghost" id="btn-pick-cover">Seç</button>
+          <input id="g-cover" class="input mono" placeholder="https://..." />
+          <button class="btn ghost" id="btn-pick-cover" data-i18n="btn_pick">Pick</button>
         </div>
 
         <div class="grid-2">
           <div>
-            <label>Kullanılacak Build</label>
+            <label data-i18n="lbl_build">Build</label>
             <select id="g-build" class="input"></select>
           </div>
           <div>
-            <label>Durum</label>
+            <label data-i18n="lbl_status">Status</label>
             <select id="g-status" class="input">
               <option value="Playable">Playable</option>
               <option value="In-Game">In-Game</option>
@@ -134,41 +133,42 @@
           </div>
         </div>
 
-        <label>Notlar (FPS, ayarlar, crash detayı)</label>
-        <textarea id="g-notes" class="input" rows="3" placeholder="Örn: 60 FPS sabit, Vulkan açık..."></textarea>
+        <label data-i18n="lbl_notes">Notes</label>
+        <textarea id="g-notes" class="input" rows="2" placeholder="FPS, config, crash info..."></textarea>
 
         <div class="modal-actions">
-          <button class="btn ghost" onclick="closeModals()">İptal</button>
-          <button class="btn primary" id="btn-save-game">Kaydet</button>
+          <button class="btn ghost" onclick="closeModals()" data-i18n="btn_cancel">Cancel</button>
+          <button class="btn primary" id="btn-save-game" data-i18n="btn_save">Save</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- BUILD MODAL -->
+  <!-- Build Modal -->
   <div id="modal-build" class="modal hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 id="modal-build-title">Build Ekle</h3>
+        <h3 id="modal-build-title">Add Build</h3>
         <button class="icon-btn" onclick="closeModals()">✕</button>
       </div>
       <div class="form">
         <input type="hidden" id="b-id" />
-        <label>Build / Fork Adı</label>
-        <input id="b-name" class="input" placeholder="Örn: KytyPS5 Official (3057d08)" />
 
-        <label>Emülatör .exe Dosyası</label>
+        <label data-i18n="lbl_build_name">Name</label>
+        <input id="b-name" class="input" placeholder="KytyPS5 Official / Custom Fork" />
+
+        <label data-i18n="lbl_exe">Executable (.exe)</label>
         <div class="row">
-          <input id="b-exe" class="input" placeholder="C:\Emulators\KytyPS5\Kyty.exe" />
-          <button class="btn ghost" id="btn-pick-exe">Gözat</button>
+          <input id="b-exe" class="input mono" placeholder="C:\Emulators\KytyPS5\Kyty.exe" />
+          <button class="btn ghost" id="btn-pick-exe" data-i18n="btn_browse">Browse</button>
         </div>
 
-        <label>Başlatma Argümanı ({game} yerine oyun yolu gelir, boş bırakılabilir)</label>
-        <input id="b-args" class="input" value='"{game}"' placeholder='"{game}"' />
+        <label data-i18n="lbl_args">Launch Args ({game} = game path)</label>
+        <input id="b-args" class="input mono" value='"{game}"' placeholder='"{game}"' />
 
         <div class="modal-actions">
-          <button class="btn ghost" onclick="closeModals()">İptal</button>
-          <button class="btn primary" id="btn-save-build">Kaydet</button>
+          <button class="btn ghost" onclick="closeModals()" data-i18n="btn_cancel">Cancel</button>
+          <button class="btn primary" id="btn-save-build" data-i18n="btn_save">Save</button>
         </div>
       </div>
     </div>

@@ -8,6 +8,23 @@ import subprocess
 import sys
 import threading
 import uuid
+
+
+def _unblock_bundled_dlls():
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return
+    base = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+    for root, _, files in os.walk(base):
+        for name in files:
+            if name.lower().endswith((".dll", ".pyd")):
+                try:
+                    os.remove(os.path.join(root, name) + ":Zone.Identifier")
+                except OSError:
+                    pass
+
+
+_unblock_bundled_dlls()
+
 import webview
 
 

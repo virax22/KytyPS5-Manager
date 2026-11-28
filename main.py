@@ -24,6 +24,7 @@ def get_resource_path(relative_path):
 
 APP_DIR = get_app_dir()
 DATA_FILE = os.path.join(APP_DIR, "data.json")
+_WINDOW = None
 
 _FD = getattr(webview, "FileDialog", None)
 OPEN_DIALOG = getattr(_FD, "OPEN", getattr(webview, "OPEN_DIALOG", 10))
@@ -32,11 +33,10 @@ FOLDER_DIALOG = getattr(_FD, "FOLDER", getattr(webview, "FOLDER_DIALOG", 20))
 
 class KytyApi:
     def __init__(self):
-        self.window = None
-        self.logs = []
-        self.last_launch_info = None
-        self.lock = threading.Lock()
-        self.data = self._load_data()
+        self._logs = []
+        self._last_launch_info = None
+        self._lock = threading.Lock()
+        self._data = self._load_data()
 
     def _load_data(self):
         if os.path.exists(DATA_FILE):
@@ -52,7 +52,7 @@ class KytyApi:
 
     def _save_data(self):
         with open(DATA_FILE, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, indent=2, ensure_ascii=False)
+            json.dump(self._data, f, indent=2, ensure_ascii=False)
 
     def _cover_to_src(self, cover):
         if not cover:
@@ -72,29 +72,31 @@ class KytyApi:
 
     def _append_log(self, line):
         ts = datetime.datetime.now().strftime("%H:%M:%S")
-        with self.lock:
-            self.logs.append(f"[{ts}] {line}")
-            if len(self.logs) > 2000:
-                self.logs = self.logs[-2000:]
+        with self._lock:
+            self._logs.append(f"[{ts}] {line}")
+            if len(self._logs) > 2000:
+                self._logs = self._logs[-2000:]
 
     def get_state(self):
         games_out = []
-        for g in self.data["games"]:
+        for g in self._data["games"]:
             item = dict(g)
             item["cover_src"] = self._cover_to_src(g.get("cover", ""))
             games_out.append(item)
-        with self.lock:
-            logs_copy = list(self.logs)
+        with self._lock:
+            logs_copy = list(self._logs)
         return {
-            "builds": self.data["builds"],
+            "builds": self._data["builds"],
             "games": games_out,
             "logs": logs_copy,
-            "last_launch": self.last_launch_info,
+            "last_launch": self._last_launch_info,
         }
 
     # --- Dosya Seçiciler ---
     def pick_exe(self):
-        res = self.window.create_file_dialog(
+        if not _WINDOW:
+            return ""
+        res = _WINDOW.create_file_dialog(
             OPEN_DIALOG,
             allow_multiple=False,
             file_types=("Executable (*.exe)", "All files (*.*)"),
@@ -102,7 +104,9 @@ class KytyApi:
         return res[0] if res else ""
 
     def pick_game_file(self):
-        res = self.window.create_file_dialog(
+        if not _WINDOW:
+            return ""
+        res = _WINDOW.create_file_dialog(
             OPEN_DIALOG,
             allow_multiple=False,
             file_types=("PS5/PS4 Files (*.bin;*.elf;*.pkg;*.lua)", "All files (*.*)"),
@@ -110,11 +114,15 @@ class KytyApi:
         return res[0] if res else ""
 
     def pick_game_folder(self):
-        res = self.window.create_file_dialog(FOLDER_DIALOG)
+        if not _WINDOW:
+            return ""
+        res = _WINDOW.create_file_dialog(FOLDER_DIALOG)
         return res[0] if res else ""
 
     def pick_image(self):
-        res = self.window.create_file_dialog(
+        if not _WINDOW:
+            return ""
+        res = _WINDOW.create_file_dialog(
             OPEN_DIALOG,
             allow_multiple=False,
             file_types=("Images (*.png;*.jpg;*.jpeg;*.webp)", "All files (*.*)"),
@@ -131,12 +139,12 @@ class KytyApi:
         if not name or not exe_path:
             return {"ok": False, "error": "Build adı ve .exe yolu zorunlu."}
 
-        is_default = bool(payload.get("is_default")) or len(self.data["builds"]) == 0
+        is_default = bool(payload.get("is_default")) or len(self._data["builds"]) == 0
         if is_default:
-            for b in self.data["builds"]:
+            for b in self._data["builds"]:
                 b["is_default"] = False
 
-        existing = next((b for b in self.data["builds"] if b["id"] == build_id), None)
+        existing = next((b for b in self._data["builds"] if b["id"] == build_id), None)
         record = {
             "id": build_id,
             "name": name,
@@ -148,20 +156,20 @@ class KytyApi:
         if existing:
             existing.update(record)
         else:
-            self.data["builds"].append(record)
+            self._data["builds"].append(record)
 
         self._save_data()
         return {"ok": True, "state": self.get_state()}
 
     def delete_build(self, build_id):
-        self.data["builds"] = [b for b in self.data["builds"] if b["id"] != build_id]
-        if self.data["builds"] and not any(b["is_default"] for b in self.data["builds"]):
-            self.data["builds"][0]["is_default"] = True
+        self._data["builds"] = [b for b in self._data["builds"] if b["id"] != build_id]
+        if self._data["builds"] and not any(b["is_default"] for b in self._data["builds"]):
+            self._data["builds"][0]["is_default"] = True
         self._save_data()
         return {"ok": True, "state": self.get_state()}
 
     def set_default_build(self, build_id):
-        for b in self.data["builds"]:
+        for b in self._data["builds"]:
             b["is_default"] = b["id"] == build_id
         self._save_data()
         return {"ok": True, "state": self.get_state()}
@@ -174,7 +182,7 @@ class KytyApi:
         if not title:
             return {"ok": False, "error": "Oyun adı boş olamaz."}
 
-        existing = next((g for g in self.data["games"] if g["id"] == game_id), None)
+        existing = next((g for g in self._data["games"] if g["id"] == game_id), None)
         record = {
             "id": game_id,
             "title": title,
@@ -189,29 +197,29 @@ class KytyApi:
         if existing:
             existing.update(record)
         else:
-            self.data["games"].append(record)
+            self._data["games"].append(record)
 
         self._save_data()
         return {"ok": True, "state": self.get_state()}
 
     def delete_game(self, game_id):
-        self.data["games"] = [g for g in self.data["games"] if g["id"] != game_id]
+        self._data["games"] = [g for g in self._data["games"] if g["id"] != game_id]
         self._save_data()
         return {"ok": True, "state": self.get_state()}
 
     # --- Başlatma & Log ---
     def launch_game(self, game_id):
-        game = next((g for g in self.data["games"] if g["id"] == game_id), None)
+        game = next((g for g in self._data["games"] if g["id"] == game_id), None)
         if not game:
             return {"ok": False, "error": "Oyun bulunamadı."}
 
         build = None
         if game.get("build_id"):
-            build = next((b for b in self.data["builds"] if b["id"] == game["build_id"]), None)
+            build = next((b for b in self._data["builds"] if b["id"] == game["build_id"]), None)
         if not build:
-            build = next((b for b in self.data["builds"] if b.get("is_default")), None)
-        if not build and self.data["builds"]:
-            build = self.data["builds"][0]
+            build = next((b for b in self._data["builds"] if b.get("is_default")), None)
+        if not build and self._data["builds"]:
+            build = self._data["builds"][0]
 
         if not build:
             return {"ok": False, "error": "Önce 'Build'ler' sekmesinden bir KytyPS5 .exe ekle."}
@@ -237,7 +245,7 @@ class KytyApi:
         game["last_played"] = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
         self._save_data()
 
-        self.last_launch_info = {
+        self._last_launch_info = {
             "game": game["title"],
             "build": build["name"],
             "status": game.get("status", "Untested"),
@@ -279,32 +287,32 @@ class KytyApi:
         return {"ok": False}
 
     def get_logs(self):
-        with self.lock:
+        with self._lock:
             return {
-                "logs": list(self.logs),
-                "last_launch": self.last_launch_info,
+                "logs": list(self._logs),
+                "last_launch": self._last_launch_info,
             }
 
     def clear_logs(self):
-        with self.lock:
-            self.logs = []
+        with self._lock:
+            self._logs = []
         return {"ok": True}
 
 
 def main():
+    global _WINDOW
     api = KytyApi()
     html_path = get_resource_path(os.path.join("ui", "index.html"))
-    window = webview.create_window(
+    _WINDOW = webview.create_window(
         "KytyPS5 Manager",
         url=html_path,
         js_api=api,
-        width=1180,
-        height=760,
-        min_size=(920, 600),
+        width=1060,
+        height=680,
+        min_size=(860, 540),
         background_color="#000000",
     )
-    api.window = window
-    webview.start(debug=False)
+    webview.start(debug=False, http_server=True)
 
 
 if __name__ == "__main__":

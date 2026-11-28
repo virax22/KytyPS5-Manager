@@ -45,10 +45,11 @@ class KytyApi:
                     data = json.load(f)
                     data.setdefault("builds", [])
                     data.setdefault("games", [])
+                    data.setdefault("lang", "en")
                     return data
             except Exception:
                 pass
-        return {"builds": [], "games": []}
+        return {"builds": [], "games": [], "lang": "en"}
 
     def _save_data(self):
         with open(DATA_FILE, "w", encoding="utf-8") as f:
@@ -86,13 +87,20 @@ class KytyApi:
         with self._lock:
             logs_copy = list(self._logs)
         return {
+            "lang": self._data.get("lang", "en"),
             "builds": self._data["builds"],
             "games": games_out,
             "logs": logs_copy,
             "last_launch": self._last_launch_info,
         }
 
-    # --- Dosya Seçiciler ---
+    def set_lang(self, lang):
+        if lang not in ("en", "tr", "ru"):
+            lang = "en"
+        self._data["lang"] = lang
+        self._save_data()
+        return {"ok": True, "lang": lang}
+
     def pick_exe(self):
         if not _WINDOW:
             return ""
@@ -129,7 +137,6 @@ class KytyApi:
         )
         return res[0] if res else ""
 
-    # --- Build İşlemleri ---
     def save_build(self, payload):
         build_id = payload.get("id") or str(uuid.uuid4())[:8]
         name = (payload.get("name") or "").strip()
@@ -137,7 +144,7 @@ class KytyApi:
         args = (payload.get("args") or '"{game}"').strip()
 
         if not name or not exe_path:
-            return {"ok": False, "error": "Build adı ve .exe yolu zorunlu."}
+            return {"ok": False, "code": "err_build_fields"}
 
         is_default = bool(payload.get("is_default")) or len(self._data["builds"]) == 0
         if is_default:
@@ -174,13 +181,12 @@ class KytyApi:
         self._save_data()
         return {"ok": True, "state": self.get_state()}
 
-    # --- Oyun İşlemleri ---
     def save_game(self, payload):
         game_id = payload.get("id") or str(uuid.uuid4())[:8]
         title = (payload.get("title") or "").strip()
         game_path = (payload.get("game_path") or "").strip()
         if not title:
-            return {"ok": False, "error": "Oyun adı boş olamaz."}
+            return {"ok": False, "code": "err_game_title"}
 
         existing = next((g for g in self._data["games"] if g["id"] == game_id), None)
         record = {
@@ -207,11 +213,10 @@ class KytyApi:
         self._save_data()
         return {"ok": True, "state": self.get_state()}
 
-    # --- Başlatma & Log ---
     def launch_game(self, game_id):
         game = next((g for g in self._data["games"] if g["id"] == game_id), None)
         if not game:
-            return {"ok": False, "error": "Oyun bulunamadı."}
+            return {"ok": False, "code": "err_game_missing"}
 
         build = None
         if game.get("build_id"):
@@ -222,11 +227,11 @@ class KytyApi:
             build = self._data["builds"][0]
 
         if not build:
-            return {"ok": False, "error": "Önce 'Build'ler' sekmesinden bir KytyPS5 .exe ekle."}
+            return {"ok": False, "code": "err_no_build"}
 
         exe_path = build["exe_path"]
         if not os.path.isfile(exe_path):
-            return {"ok": False, "error": f"Emülatör bulunamadı: {exe_path}"}
+            return {"ok": False, "code": "err_exe_missing", "detail": exe_path}
 
         cmd = [exe_path]
         args_template = (build.get("args") or "").strip()
@@ -242,7 +247,7 @@ class KytyApi:
 
         cmd = [c.strip('"') for c in cmd]
 
-        game["last_played"] = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
+        game["last_played"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
         self._save_data()
 
         self._last_launch_info = {
@@ -252,8 +257,8 @@ class KytyApi:
         }
 
         def runner():
-            self._append_log(f"--- Başlatılıyor: {game['title']} ({build['name']}) ---")
-            self._append_log(f"Komut: {' '.join(cmd)}")
+            self._append_log(f"[LAUNCH] {game['title']} ({build['name']})")
+            self._append_log(f"[CMD] {' '.join(cmd)}")
             try:
                 proc = subprocess.Popen(
                     cmd,
@@ -270,21 +275,12 @@ class KytyApi:
                         if clean:
                             self._append_log(clean)
                 code = proc.wait()
-                self._append_log(f"--- İşlem kapandı (Exit Code: {code}) ---")
+                self._append_log(f"[EXIT] code {code}")
             except Exception as e:
-                self._append_log(f"[HATA] Başlatılamadı: {e}")
+                self._append_log(f"[ERROR] {e}")
 
         threading.Thread(target=runner, daemon=True).start()
         return {"ok": True, "state": self.get_state()}
-
-    def open_path(self, target_path):
-        if not target_path:
-            return {"ok": False}
-        folder = target_path if os.path.isdir(target_path) else os.path.dirname(target_path)
-        if os.path.exists(folder):
-            os.startfile(folder)
-            return {"ok": True}
-        return {"ok": False}
 
     def get_logs(self):
         with self._lock:

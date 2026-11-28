@@ -19,10 +19,4 @@ Built this because launching games through CMD and swapping between different Ky
 
 > Note: Since this is an unsigned PyInstaller build, Windows SmartScreen/Defender might flag it. Full source code is right here in the repo, or you can build it yourself below.
 
-## Build yourself
-```bash
-pip install -r requirements.txt pyinstaller
-pyinstaller --noconfirm --onedir --windowed --add-data "ui;ui" --collect-all webview --collect-all pythonnet --collect-all clr_loader --name "KytyPS5-Manager" main.py
-```
-
 *Not affiliated with the KytyPS5 devs. No games or emulator binaries included.*
